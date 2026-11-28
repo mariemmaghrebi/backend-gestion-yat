@@ -9,10 +9,9 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json()); 
 
-mongoose.connect('mongodb://127.0.0.1:27017/polina_db')
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/polina_db')
   .then(() => console.log('✅ Connecté à MongoDB'))
   .catch(err => console.error('❌ Erreur:', err));
-
 // --- SCHEMA DE L'HISTORIQUE ---
 const historiqueSchema = new mongoose.Schema({
   date: { type: String, required: true },
