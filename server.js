@@ -7,7 +7,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json()); 
+app.use(express.json());
 
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/polina_db')
   .then(() => console.log('✅ Connecté à MongoDB'))
@@ -22,7 +22,7 @@ const historiqueSchema = new mongoose.Schema({
 
 // --- SCHEMA DE LA TRANSACTION ---
 const transactionSchema = new mongoose.Schema({
-  numeroTransaction: { type: String, required: true, unique: true }, 
+  numeroTransaction: { type: String, required: true, unique: true },
   type: { type: String, required: true, enum: ['Virement', 'Espéce'] },
   date: { type: String, required: true },
   montant: { type: Number, required: true },
@@ -57,7 +57,7 @@ const jourTravailSchema = new mongoose.Schema({
 // --- SCHEMA DU VEHICULE ---
 const vehiculeSchema = new mongoose.Schema({
   numeroSerie: { type: String, required: true },
-  marque: { type: String, default: 'Véhicule' }, 
+  marque: { type: String, default: 'Véhicule' },
   depense: { type: Number, default: 0 },
   dateAjout: { type: String, required: true },
   statut: { type: String, default: 'Actif' },
@@ -105,7 +105,7 @@ const ouvrierSchema = new mongoose.Schema({
   statut: { type: String, default: 'actif' },
   dateDernierPointage: { type: String, default: '' },
   statutJour: { type: String, default: '' },
-  historique: [historiqueSchema] 
+  historique: [historiqueSchema]
 });
 const Ouvrier = mongoose.model('Ouvrier', ouvrierSchema);
 
@@ -144,9 +144,9 @@ app.post('/api/ouvriers', async (req, res) => {
 
 app.put('/api/ouvriers/:id', async (req, res) => {
   try {
-    const action = req.body.action; 
+    const action = req.body.action;
     const dateDuJour = getDateDuJourFormattee();
-    const datePointage = req.body.datePointage || dateDuJour; 
+    const datePointage = req.body.datePointage || dateDuJour;
 
     const ouvrier = await Ouvrier.findById(req.params.id);
     if (!ouvrier) return res.status(404).json({ message: "Ouvrier non trouvé" });
@@ -159,59 +159,59 @@ app.put('/api/ouvriers/:id', async (req, res) => {
         h => h.date === datePointage && (h.type === 'present' || h.type === 'absent')
       );
       if (dejaPointe) {
-        return res.status(400).json({ 
-          message: `Erreur : L'ouvrier est déjà marqué comme "${dejaPointe.type}" pour la date du ${datePointage}.` 
+        return res.status(400).json({
+          message: `Erreur : L'ouvrier est déjà marqué comme "${dejaPointe.type}" pour la date du ${datePointage}.`
         });
       }
 
       const centreNom = req.body.centre || 'Centre inconnu';
-      nouvelHistorique = { 
-        date: datePointage, 
-        montant: req.body.prixJournalier, 
-        type: 'present', 
-        description: `Présence au centre : ${centreNom}` 
+      nouvelHistorique = {
+        date: datePointage,
+        montant: req.body.prixJournalier,
+        type: 'present',
+        description: `Présence au centre : ${centreNom}`
       };
       ouvrier.joursTravailles += 1;
       ouvrier.soldeTotal += req.body.prixJournalier;
-      
+
       if (datePointage === dateDuJour) {
-        ouvrier.dateDernierPointage = dateDuJour; 
+        ouvrier.dateDernierPointage = dateDuJour;
         ouvrier.statutJour = 'present';
       }
-    } 
+    }
     else if (action === 'absent') {
       // VÉRIFICATION DOUBLON UNIQUEMENT POUR L'ABSENCE
       const dejaPointe = ouvrier.historique.find(
         h => h.date === datePointage && (h.type === 'present' || h.type === 'absent')
       );
       if (dejaPointe) {
-        return res.status(400).json({ 
-          message: `Erreur : L'ouvrier est déjà marqué comme "${dejaPointe.type}" pour la date du ${datePointage}.` 
+        return res.status(400).json({
+          message: `Erreur : L'ouvrier est déjà marqué comme "${dejaPointe.type}" pour la date du ${datePointage}.`
         });
       }
 
-      nouvelHistorique = { 
-        date: datePointage, 
-        montant: 0, 
-        type: 'absent', 
-        description: 'Journée d\'absence' 
+      nouvelHistorique = {
+        date: datePointage,
+        montant: 0,
+        type: 'absent',
+        description: 'Journée d\'absence'
       };
       ouvrier.joursNonTravailles += 1;
-      
+
       if (datePointage === dateDuJour) {
         ouvrier.dateDernierPointage = dateDuJour;
         ouvrier.statutJour = 'absent';
       }
-    } 
+    }
     else if (action === 'prime') {
-      nouvelHistorique = { 
-        date: dateDuJour, 
-        montant: req.body.montantPrime, 
-        type: 'prime', 
-        description: req.body.descriptionPrime || 'Prime' 
+      nouvelHistorique = {
+        date: dateDuJour,
+        montant: req.body.montantPrime,
+        type: 'prime',
+        description: req.body.descriptionPrime || 'Prime'
       };
       ouvrier.soldeTotal += req.body.montantPrime;
-    } 
+    }
     else if (action === 'honoraire') {
       const datePaiement = req.body.dateHonoraire || dateDuJour;
       const montantPaiement = Number(req.body.montantHonoraire) || ouvrier.prixJournalier;
@@ -220,25 +220,25 @@ app.put('/api/ouvriers/:id', async (req, res) => {
         return res.status(400).json({ message: "Le montant doit être supérieur à 0." });
       }
 
-      nouvelHistorique = { 
-        date: datePaiement, 
-        montant: montantPaiement, 
-        type: 'honoraire', 
-        description: 'Honoraire payé' 
+      nouvelHistorique = {
+        date: datePaiement,
+        montant: montantPaiement,
+        type: 'honoraire',
+        description: 'Honoraire payé'
       };
       ouvrier.soldeDonne += montantPaiement;
     }
     else if (action === 'inactif' || action === 'actif') {
       // NOUVEAU : Enregistrement du changement de statut dans l'historique
       const nouveauStatut = action; // 'inactif' ou 'actif'
-      
-      nouvelHistorique = { 
-        date: dateDuJour, 
-        montant: 0, 
-        type: nouveauStatut, 
-        description: `Passage en ${nouveauStatut}` 
+
+      nouvelHistorique = {
+        date: dateDuJour,
+        montant: 0,
+        type: nouveauStatut,
+        description: `Passage en ${nouveauStatut}`
       };
-      
+
       ouvrier.statut = nouveauStatut;
     }
     else {
@@ -273,7 +273,7 @@ app.get('/api/ouvriers/:id', async (req, res) => {
 
 app.get('/api/ouvriers', async (req, res) => {
   try {
-    const dateDuJour = getDateDuJourFormattee();    
+    const dateDuJour = getDateDuJourFormattee();
     let ouvriers = await Ouvrier.find().sort({ _id: -1 });
 
     for (let ouvrier of ouvriers) {
@@ -330,7 +330,7 @@ app.post('/api/factures', upload.single('justificatif'), async (req, res) => {
 
 app.get('/api/factures', async (req, res) => {
   try {
-    const factures = await Facture.find().sort({ _id: -1 }); 
+    const factures = await Facture.find().sort({ _id: -1 });
     res.json(factures);
   } catch (error) {
     res.status(500).json({ message: "Erreur", error });
@@ -494,7 +494,7 @@ app.put('/api/vehicules/:id/charges', async (req, res) => {
     const nouvelleCharge = {
       date: req.body.date,
       type: req.body.type,
-    
+
       montant: Number(req.body.montant)
     };
 
@@ -511,11 +511,11 @@ app.put('/api/vehicules/:id/charges/:chargeId', async (req, res) => {
   try {
     const vehicule = await Vehicule.findById(req.params.id);
     const charge = vehicule.charges.id(req.params.chargeId);
-    
+
     if (charge) {
       charge.date = req.body.date;
       charge.type = req.body.type;
-    
+
       charge.montant = Number(req.body.montant);
       vehicule.depense = vehicule.charges.reduce((acc, c) => acc + c.montant, 0);
       await vehicule.save();
@@ -639,12 +639,12 @@ app.get('/api/historique-ouvriers', async (req, res) => {
           if (h.type === 'present' && h.description.includes(':')) {
             centre = h.description.split(':')[1].trim();
           }
-          historiqueGlobal.push({ 
-            id: h._id, 
-            date: h.date, 
-            statut: h.type, 
-            nomOuvrier: o.nom, 
-            cin: o.cin, 
+          historiqueGlobal.push({
+            id: h._id,
+            date: h.date,
+            statut: h.type,
+            nomOuvrier: o.nom,
+            cin: o.cin,
             centre: centre,
             montant: h.montant // <-- AJOUT DU MONTANT
           });
@@ -709,7 +709,7 @@ app.get('/api/historique-centres', async (req, res) => {
     historiqueCentres.sort((a, b) => b.date.localeCompare(a.date));
     res.json(historiqueCentres);
   } catch (error) {
-    res.status(500).json({ message: "Erreur", error });
+    res.status(500).json({ message: "Erreur", error: error.toString() });
   }
 });
 app.get('/api/setup-accounts', async (req, res) => {
@@ -724,7 +724,7 @@ app.get('/api/setup-accounts', async (req, res) => {
     ]);
     res.json({ message: "Comptes créés avec succès !" });
   } catch (error) {
-    res.status(500).json({ message: "Erreur", error });
+   res.status(500).json({ message: "Erreur", error: error.toString() });
   }
 });
 
@@ -738,7 +738,7 @@ app.post('/api/login', async (req, res) => {
     const token = jwt.sign({ id: user._id, role: user.role }, 'VOTRE_CLE_SECRETE_SUPER_SECURISEE', { expiresIn: '1d' });
     res.json({ token, role: user.role, username: user.username });
   } catch (error) {
-    res.status(500).json({ message: "Erreur", error });
+    res.status(500).json({ message: "Erreur", error: error.toString() });
   }
 });
 
@@ -749,7 +749,7 @@ app.post('/api/centres', async (req, res) => {
     await nouveauCentre.save();
     res.status(201).json(nouveauCentre);
   } catch (error) {
-    res.status(400).json({ message: "Erreur", error });
+    res.status(500).json({ message: "Erreur", error: error.toString() });
   }
 });
 
@@ -758,7 +758,7 @@ app.get('/api/centres', async (req, res) => {
     const centres = await Centre.find().sort({ dateCreation: -1 });
     res.json(centres);
   } catch (error) {
-    res.status(500).json({ message: "Erreur", error });
+   res.status(500).json({ message: "Erreur", error: error.toString() });
   }
 });
 
@@ -767,7 +767,7 @@ app.put('/api/centres/:id', async (req, res) => {
     const centre = await Centre.findByIdAndUpdate(req.params.id, { nom: req.body.nom }, { new: true });
     res.json(centre);
   } catch (error) {
-    res.status(400).json({ message: "Erreur", error });
+   res.status(500).json({ message: "Erreur", error: error.toString() });
   }
 });
 
@@ -776,7 +776,7 @@ app.delete('/api/centres/:id', async (req, res) => {
     await Centre.findByIdAndDelete(req.params.id);
     res.json({ message: "Centre supprimé" });
   } catch (error) {
-    res.status(500).json({ message: "Erreur", error });
+    res.status(500).json({ message: "Erreur", error: error.toString() });
   }
 });
 
