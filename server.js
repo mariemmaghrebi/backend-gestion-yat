@@ -5,6 +5,8 @@ const multer = require('multer');
 const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
 app.use(cors());
 app.use(express.json());
